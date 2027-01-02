@@ -118,9 +118,10 @@ class SNAClient:
             resp = self._do(method, path, json=json, params=params)
 
         if resp.status_code not in expected:
-            body = resp.text[:500]
+            # API error bodies may contain echoed request data, internal hostnames,
+            # or other deployment details. Keep tool-facing errors metadata-only.
             raise SNAError(
-                f"{method} {path} returned HTTP {resp.status_code}: {body}"
+                f"SNA API request failed (HTTP {resp.status_code})."
             )
         if not resp.content:
             return None

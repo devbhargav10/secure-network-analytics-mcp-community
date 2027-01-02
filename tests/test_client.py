@@ -74,9 +74,17 @@ def test_401_mid_session_reauths_and_retries_once(httpx_mock, sna_client: SNACli
 
 def test_unexpected_status_raises_sna_error(httpx_mock, sna_client: SNAClient) -> None:
     add_login(httpx_mock)
-    httpx_mock.add_response(url=USER_CONTEXT, status_code=500, text="boom")
-    with pytest.raises(SNAError, match="HTTP 500: boom"):
+    httpx_mock.add_response(
+        url=USER_CONTEXT,
+        status_code=500,
+        text="internal host sna-manager.internal; echoed password=do-not-expose",
+    )
+    with pytest.raises(SNAError, match="HTTP 500") as exc:
         sna_client.request("GET", "/smc-users/rest/v1/user-context")
+
+    assert "sna-manager.internal" not in str(exc.value)
+    assert "do-not-expose" not in str(exc.value)
+    assert "internal host" not in str(exc.value)
 
 
 def test_tenant_id_auto_resolves_first_tenant(httpx_mock) -> None:
